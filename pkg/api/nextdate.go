@@ -19,7 +19,6 @@ func parseDate(s string) (time.Time, error) {
 	return time.ParseInLocation(DateFormat, s, time.Local)
 }
 
-// NextDate возвращает следующую дату выполнения задачи по правилу repeat.
 func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 	if repeat == "" {
 		return "", fmt.Errorf("empty repeat rule")

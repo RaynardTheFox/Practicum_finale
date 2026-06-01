@@ -8,10 +8,11 @@ import (
 	"time"
 )
 
-const dateLayout = "20060102"
-const searchDateLayout = "02.01.2006"
+const (
+	dateLayout       = "20060102"
+	searchDateLayout = "02.01.2006"
+)
 
-// Task описывает задачу планировщика.
 type Task struct {
 	ID      string `json:"id"`
 	Date    string `json:"date"`
@@ -20,17 +21,17 @@ type Task struct {
 	Repeat  string `json:"repeat"`
 }
 
-// AddTask добавляет задачу в таблицу scheduler и возвращает id новой записи.
 func AddTask(task *Task) (int64, error) {
-	query := `INSERT INTO scheduler (date, title, comment, repeat) VALUES (?, ?, ?, ?)`
-	res, err := DB.Exec(query, task.Date, task.Title, task.Comment, task.Repeat)
+	res, err := DB.Exec(
+		`INSERT INTO scheduler (date, title, comment, repeat) VALUES (?, ?, ?, ?)`,
+		task.Date, task.Title, task.Comment, task.Repeat,
+	)
 	if err != nil {
 		return 0, err
 	}
 	return res.LastInsertId()
 }
 
-// GetTask возвращает задачу по идентификатору.
 func GetTask(id string) (*Task, error) {
 	if id == "" {
 		return nil, fmt.Errorf("Не указан идентификатор")
@@ -53,7 +54,6 @@ func GetTask(id string) (*Task, error) {
 	return task, nil
 }
 
-// UpdateTask обновляет задачу в таблице scheduler.
 func UpdateTask(task *Task) error {
 	res, err := DB.Exec(
 		`UPDATE scheduler SET date = ?, title = ?, comment = ?, repeat = ? WHERE id = ?`,
@@ -62,59 +62,28 @@ func UpdateTask(task *Task) error {
 	if err != nil {
 		return err
 	}
-
-	count, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count == 0 {
-		return fmt.Errorf("Задача не найдена")
-	}
-
-	return nil
+	return checkRowsAffected(res)
 }
 
-// DeleteTask удаляет задачу из таблицы scheduler.
 func DeleteTask(id string) error {
 	if id == "" {
 		return fmt.Errorf("Не указан идентификатор")
 	}
-
 	res, err := DB.Exec(`DELETE FROM scheduler WHERE id = ?`, id)
 	if err != nil {
 		return err
 	}
-
-	count, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count == 0 {
-		return fmt.Errorf("Задача не найдена")
-	}
-
-	return nil
+	return checkRowsAffected(res)
 }
 
-// UpdateDate обновляет дату задачи.
 func UpdateDate(date, id string) error {
 	res, err := DB.Exec(`UPDATE scheduler SET date = ? WHERE id = ?`, date, id)
 	if err != nil {
 		return err
 	}
-
-	count, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count == 0 {
-		return fmt.Errorf("Задача не найдена")
-	}
-
-	return nil
+	return checkRowsAffected(res)
 }
 
-// Tasks возвращает список задач, отсортированный по дате.
 func Tasks(limit int, search string) ([]*Task, error) {
 	tasks := make([]*Task, 0)
 
@@ -131,10 +100,9 @@ func Tasks(limit int, search string) ([]*Task, error) {
 		)
 	default:
 		if t, parseErr := time.Parse(searchDateLayout, search); parseErr == nil {
-			date := t.Format(dateLayout)
 			rows, err = DB.Query(
 				`SELECT id, date, title, comment, repeat FROM scheduler WHERE date = ? ORDER BY date LIMIT ?`,
-				date, limit,
+				t.Format(dateLayout), limit,
 			)
 		} else {
 			pattern := "%" + search + "%"
@@ -160,4 +128,15 @@ func Tasks(limit int, search string) ([]*Task, error) {
 	}
 
 	return tasks, rows.Err()
+}
+
+func checkRowsAffected(res sql.Result) error {
+	count, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return fmt.Errorf("Задача не найдена")
+	}
+	return nil
 }

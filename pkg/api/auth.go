@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"os"
 	"time"
@@ -33,20 +32,18 @@ func createToken(password string) (string, error) {
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
 	})
-
 	return token.SignedString([]byte(secretKey))
 }
 
 func validateToken(tokenString, password string) bool {
-	claims := &claims{}
-	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (any, error) {
+	c := &claims{}
+	token, err := jwt.ParseWithClaims(tokenString, c, func(*jwt.Token) (any, error) {
 		return []byte(secretKey), nil
 	})
 	if err != nil || !token.Valid {
 		return false
 	}
-
-	return claims.PasswordHash == passwordHash(password)
+	return c.PasswordHash == passwordHash(password)
 }
 
 func auth(next http.HandlerFunc) http.HandlerFunc {
@@ -57,7 +54,7 @@ func auth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		var tokenString string
+		tokenString := ""
 		if cookie, err := r.Cookie("token"); err == nil {
 			tokenString = cookie.Value
 		}
@@ -101,8 +98,6 @@ func signinHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]string{"error": err.Error()})
 		return
 	}
-
-	fmt.Println("***\nToken for testing:\n" + tokenString + "\n***")
 
 	writeJSON(w, map[string]string{"token": tokenString})
 }

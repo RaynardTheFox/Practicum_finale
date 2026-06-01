@@ -14,7 +14,6 @@ const (
 	webDir      = "web"
 )
 
-// Start запускает HTTP-сервер для раздачи статических файлов фронтенда.
 func Start() error {
 	port := defaultPort
 	if envPort := os.Getenv("TODO_PORT"); envPort != "" {

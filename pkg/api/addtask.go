@@ -43,7 +43,7 @@ func checkDate(task *db.Task) error {
 		task.Date = now.Format(DateFormat)
 	}
 
-	t, err := time.ParseInLocation(DateFormat, task.Date, time.Local)
+	t, err := parseDate(task.Date)
 	if err != nil {
 		return fmt.Errorf("некорректный формат даты")
 	}

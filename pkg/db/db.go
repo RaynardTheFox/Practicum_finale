@@ -20,7 +20,6 @@ CREATE INDEX idx_scheduler_date ON scheduler(date);
 
 var DB *sql.DB
 
-// Init открывает базу данных и создаёт таблицу с индексом, если файл не существовал.
 func Init(dbFile string) error {
 	_, err := os.Stat(dbFile)
 	install := err != nil
