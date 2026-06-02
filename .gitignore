@@ -1,0 +1,22 @@
+# Бинарники
+*.exe
+scheduler
+
+# База данных
+scheduler.db
+*.db
+
+# Go
+/vendor/
+
+# IDE/OS
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store
+
+# Временные файлы
+node_modules/
+package-lock.json
+mdi-js-*.tgz
