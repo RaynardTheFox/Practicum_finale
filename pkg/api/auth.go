@@ -5,13 +5,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 const secretKey = "secret-key"
+
+var authPassword string
 
 type claims struct {
 	PasswordHash string `json:"password_hash"`
@@ -48,8 +49,7 @@ func validateToken(tokenString, password string) bool {
 
 func auth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pass := os.Getenv("TODO_PASSWORD")
-		if pass == "" {
+		if authPassword == "" {
 			next(w, r)
 			return
 		}
@@ -59,7 +59,7 @@ func auth(next http.HandlerFunc) http.HandlerFunc {
 			tokenString = cookie.Value
 		}
 
-		if tokenString == "" || !validateToken(tokenString, pass) {
+		if tokenString == "" || !validateToken(tokenString, authPassword) {
 			http.Error(w, "Authentification required", http.StatusUnauthorized)
 			return
 		}
@@ -78,26 +78,25 @@ func signinHandler(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 
-	envPassword := os.Getenv("TODO_PASSWORD")
-	if envPassword == "" {
-		writeJSON(w, map[string]string{"error": "Аутентификация не настроена"})
+	if authPassword == "" {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Аутентификация не настроена"})
 		return
 	}
 
-	if input.Password != envPassword {
-		writeJSON(w, map[string]string{"error": "Неверный пароль"})
+	if input.Password != authPassword {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Неверный пароль"})
 		return
 	}
 
-	tokenString, err := createToken(envPassword)
+	tokenString, err := createToken(authPassword)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
-	writeJSON(w, map[string]string{"token": tokenString})
+	writeJSON(w, http.StatusOK, map[string]string{"token": tokenString})
 }
