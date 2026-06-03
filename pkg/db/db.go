@@ -31,9 +31,17 @@ func Init(dbFile string) error {
 
 	if install {
 		if _, err = DB.Exec(schema); err != nil {
+			_ = DB.Close()
 			return err
 		}
 	}
 
 	return nil
+}
+
+func Close() error {
+	if DB == nil {
+		return nil
+	}
+	return DB.Close()
 }

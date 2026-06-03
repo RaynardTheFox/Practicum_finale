@@ -2,11 +2,15 @@ package api
 
 import (
 	"io"
+	"log"
 	"net/http"
+	"os"
 	"time"
 )
 
 func Init() {
+	authPassword = os.Getenv("TODO_PASSWORD")
+
 	http.HandleFunc("/api/nextdate", nextDateHandler)
 	http.HandleFunc("/api/signin", signinHandler)
 	http.HandleFunc("/api/task", auth(taskHandler))
@@ -15,6 +19,11 @@ func Init() {
 }
 
 func nextDateHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	nowStr := r.FormValue("now")
 	var now time.Time
 	var err error
@@ -25,7 +34,7 @@ func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 		now, err = parseDate(nowStr)
 		if err != nil {
 			w.WriteHeader(http.StatusBadRequest)
-			io.WriteString(w, err.Error())
+			_, _ = io.WriteString(w, err.Error())
 			return
 		}
 	}
@@ -33,9 +42,12 @@ func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 	next, err := NextDate(now, r.FormValue("date"), r.FormValue("repeat"))
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		io.WriteString(w, err.Error())
+		_, _ = io.WriteString(w, err.Error())
 		return
 	}
 
-	io.WriteString(w, next)
+	w.WriteHeader(http.StatusOK)
+	if _, err = io.WriteString(w, next); err != nil {
+		log.Printf("write nextdate response: %v", err)
+	}
 }
